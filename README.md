@@ -72,7 +72,9 @@ The controller leaves Cloudflare's authenticated S3 access, Workers bindings, pr
 
 ## Run alongside Origin
 
-Build from the repository root. Keep the TOML and API tokens in the controller's deployment configuration. Set `listen = "0.0.0.0:8096"` when a private container network needs to reach it.
+Pin the GHCR image to the digest reported by a successful **Publish Cost Controller** workflow run on `main`. The workflow publishes Linux AMD64 images and tags them with the source commit. [Image publishing workflow](https://github.com/Transductive/object-storage-controller/actions/workflows/publish-cost-controller.yml)
+
+For a source build, run these commands from the repository root. Keep the TOML and API tokens in the controller's deployment configuration. Set `listen = "0.0.0.0:8096"` when a private container network needs to reach it.
 
 ```sh
 docker build -t r2-cost-controller:local -f cost-controller/Dockerfile .
