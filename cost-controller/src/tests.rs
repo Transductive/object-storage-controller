@@ -24,8 +24,8 @@ use crate::{
     metrics::CostMetrics,
     poller,
     wire::{
-        BucketStatus, GetBucketRequest, ListBucketsRequest, UsageEstimate,
-        r2_controller_client::R2ControllerClient,
+        BucketStatus, GetBucketRequest, HourlyOperation, HourlyOperations, ListBucketsRequest,
+        UsageEstimate, r2_controller_client::R2ControllerClient,
     },
 };
 
@@ -342,6 +342,15 @@ async fn one_poll_is_visible_to_prometheus_and_otlp() -> Result<()> {
                         period_end: now().to_rfc3339(),
                         ..Default::default()
                     }),
+                    hourly_operations: Some(HourlyOperations {
+                        end_unix_seconds: 7200,
+                        counts: vec![HourlyOperation {
+                            hour_unix_seconds: 3600,
+                            operation: "GetObject".into(),
+                            requests: 23,
+                        }],
+                        ..Default::default()
+                    }),
                     ..Default::default()
                 },
                 Duration::from_millis(25),
@@ -375,6 +384,7 @@ async fn one_poll_is_visible_to_prometheus_and_otlp() -> Result<()> {
         "controller_poll_completed_total",
         "process_uptime_seconds",
         "controller_api_requests_total",
+        "r2_bucket_hourly_requests",
     ] {
         assert!(scrape.contains(metric), "missing {metric}");
     }
@@ -382,6 +392,13 @@ async fn one_poll_is_visible_to_prometheus_and_otlp() -> Result<()> {
         scrape
             .lines()
             .any(|line| line.starts_with("r2_cost_estimate_usd{") && line.ends_with(" 1.25"))
+    );
+    assert!(
+        scrape
+            .lines()
+            .any(|line| line.starts_with("r2_bucket_hourly_requests{")
+                && line.contains("operation=\"GetObject\"")
+                && line.ends_with(" 23"))
     );
 
     tokio::task::spawn_blocking(move || {

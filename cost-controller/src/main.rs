@@ -2,6 +2,7 @@ mod api;
 mod billing;
 mod cloudflare;
 mod config;
+mod hourly;
 mod metrics;
 mod poller;
 mod smoke;

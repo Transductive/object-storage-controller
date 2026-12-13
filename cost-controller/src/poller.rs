@@ -9,6 +9,7 @@ use crate::{
     billing::estimate,
     cloudflare::Cloudflare,
     config::{Action, Bucket, Config},
+    hourly,
     metrics::CostMetrics,
     wire::BucketStatus,
 };
@@ -36,7 +37,33 @@ pub async fn poll(
             break;
         }
         let started = Instant::now();
-        let next = refresh(cloudflare, config, bucket, Utc::now()).await;
+        let now = Utc::now();
+        let previous = snapshots
+            .read()
+            .await
+            .get(&bucket.name)
+            .and_then(|entry| entry.hourly_operations.clone());
+        let end = hourly::end_of_window(now);
+        let (mut next, hourly) = tokio::join!(refresh(cloudflare, config, bucket, now), async {
+            if previous
+                .as_ref()
+                .is_some_and(|window| window.end_unix_seconds == end)
+            {
+                return Ok(None);
+            }
+            cloudflare
+                .hourly_operations(&bucket.name, end)
+                .await
+                .map(Some)
+        });
+        match hourly {
+            Ok(window) => next.hourly_operations = window.or(previous),
+            Err(error) => {
+                warn!(bucket = %bucket.name, %error, "R2 hourly operations unavailable");
+                next.hourly_operations = previous;
+                next.hourly_operations_error = Some(error.to_string());
+            }
+        }
         metrics.record(&next, started.elapsed());
         debug!(bucket = %bucket.name, evaluation = %next.evaluation, enforcement = %next.enforcement, "R2 cost poll finished");
         snapshots.write().await.insert(bucket.name.clone(), next);

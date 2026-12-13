@@ -91,6 +91,25 @@ components:
         enforcement: {type: string, enum: [not_required, blocked, already_disabled, disabled, failed]}
         usage_error: {type: [string, 'null']}
         access_error: {type: [string, 'null']}
+        hourly_operations:
+          oneOf: [{$ref: '#/components/schemas/HourlyOperations'}, {type: 'null'}]
+        hourly_operations_error: {type: [string, 'null']}
+    HourlyOperations:
+      type: object
+      description: Successful operations in the most recent 48 closed UTC hours.
+      required: [start_unix_seconds, end_unix_seconds, counts]
+      properties:
+        start_unix_seconds: {type: integer}
+        end_unix_seconds: {type: integer, description: Exclusive UTC window end}
+        counts:
+          type: array
+          items:
+            type: object
+            required: [hour_unix_seconds, operation, requests]
+            properties:
+              hour_unix_seconds: {type: integer}
+              operation: {type: string, enum: [GetObject, HeadObject, ListObjects, PutObject]}
+              requests: {type: integer, minimum: 0}
     UsageEstimate:
       type: object
       required: [period_start, period_end, latest_storage_sample, fresh, storage_days_observed,

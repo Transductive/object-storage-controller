@@ -25,6 +25,20 @@ message BucketStatus {
   string enforcement = 8;
   optional string usage_error = 9;
   optional string access_error = 10;
+  HourlyOperations hourly_operations = 11;
+  optional string hourly_operations_error = 12;
+}
+
+message HourlyOperations {
+  int64 start_unix_seconds = 1;
+  int64 end_unix_seconds = 2;
+  repeated HourlyOperation counts = 3;
+}
+
+message HourlyOperation {
+  int64 hour_unix_seconds = 1;
+  string operation = 2;
+  uint64 requests = 3;
 }
 
 message UsageEstimate {
