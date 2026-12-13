@@ -1,0 +1,15 @@
+[tools]
+rust = { version = "1.100.1", profile = "minimal", components = ["rustfmt", "clippy"] }
+
+[tasks.build]
+run = "cargo build --locked"
+
+[tasks.lint]
+run = ["cargo fmt --all -- --check", "cargo clippy --locked --all-targets -- -D warnings"]
+
+[tasks.test]
+run = "cargo test --locked"
+
+[tasks.smoke]
+description = "Check configured buckets and Cloudflare read permissions without writing"
+run = "cargo run --locked -p cost-controller -- --smoke"

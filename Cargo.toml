@@ -1,0 +1,6 @@
+[workspace]
+members = ["controller-core", "cost-controller"]
+resolver = "3"
+
+[workspace.package]
+license = "MIT"

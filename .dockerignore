@@ -1,0 +1,7 @@
+.git
+target
+**/target
+**/.env*
+**/controller.toml
+**/*.key
+**/*.pem

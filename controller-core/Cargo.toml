@@ -1,0 +1,22 @@
+[package]
+name = "object-storage-controller"
+version = "0.1.0"
+edition = "2024"
+license.workspace = true
+publish = false
+
+[dependencies]
+anyhow = "1"
+opentelemetry = { version = "0.33", default-features = false, features = ["metrics"] }
+opentelemetry_sdk = { version = "0.33", default-features = false, features = ["metrics"] }
+opentelemetry-otlp = { version = "0.33", default-features = false, features = ["metrics", "http-proto", "internal-logs", "reqwest-blocking-client", "reqwest-rustls"] }
+opentelemetry-prometheus = "0.33"
+prometheus = "0.14"
+serde = { version = "1", features = ["derive"] }
+sysinfo = { version = "0.40", default-features = false, features = ["system"] }
+tokio = { version = "1", features = ["macros", "time"] }
+tokio-util = "0.7"
+url = "2"
+
+[dev-dependencies]
+tokio = { version = "1", features = ["rt", "sync", "test-util"] }

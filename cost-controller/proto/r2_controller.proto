@@ -1,0 +1,53 @@
+syntax = "proto3";
+
+package transductive.r2controller.v1;
+
+service R2Controller {
+  rpc ListBuckets(ListBucketsRequest) returns (ListBucketsResponse);
+  rpc GetBucket(GetBucketRequest) returns (BucketStatus);
+}
+
+message ListBucketsRequest {}
+message ListBucketsResponse { repeated BucketStatus buckets = 1; }
+message GetBucketRequest { string name = 1; }
+
+message BucketStatus {
+  string name = 1;
+  // monitor_only or disable_public_access
+  string action = 2;
+  optional uint64 limit_usd_micros = 3;
+  optional string checked_at = 4;
+  // pending, unavailable, no_limit, below_limit, or limit_reached
+  string evaluation = 5;
+  UsageEstimate usage = 6;
+  PublicAccess public_access = 7;
+  // not_required, blocked, already_disabled, disabled, or failed
+  string enforcement = 8;
+  optional string usage_error = 9;
+  optional string access_error = 10;
+}
+
+message UsageEstimate {
+  string period_start = 1;
+  string period_end = 2;
+  string latest_storage_sample = 3;
+  bool fresh = 4;
+  uint32 storage_days_observed = 5;
+  uint64 class_a_requests = 6;
+  uint64 class_b_requests = 7;
+  uint64 unclassified_requests = 8;
+  uint64 storage_usd_micros = 9;
+  uint64 class_a_usd_micros = 10;
+  uint64 class_b_usd_micros = 11;
+  uint64 gross_estimate_usd_micros = 12;
+}
+
+message PublicAccess {
+  bool managed_enabled = 1;
+  repeated CustomDomain custom_domains = 2;
+}
+
+message CustomDomain {
+  string domain = 1;
+  bool enabled = 2;
+}

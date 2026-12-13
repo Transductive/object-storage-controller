@@ -1,0 +1,27 @@
+# The Cloudflare account ID is an identifier. Pass tokens in the environment.
+account_id = "00000000000000000000000000000000"
+listen = "127.0.0.1:8096"
+poll_seconds = 300
+max_storage_sample_age_seconds = 3600
+
+[telemetry]
+prometheus = true
+
+[telemetry.otlp]
+# Enable push here or supply OTEL_EXPORTER_OTLP_METRICS_ENDPOINT in the environment.
+# enabled = true
+# endpoint = "http://localhost:4318/v1/metrics"
+interval_seconds = 30
+timeout_seconds = 5
+
+# Standard-only buckets. Confirm the rates for your account before using a cutoff.
+# All amounts are in USD millionths. $1 = 1,000,000.
+[pricing]
+storage_gb_month_usd_micros = 15000
+class_a_million_usd_micros = 4500000
+class_b_million_usd_micros = 360000
+
+[[buckets]]
+name = "example-catalog"
+action = "monitor_only"
+limit_usd_micros = 25000000

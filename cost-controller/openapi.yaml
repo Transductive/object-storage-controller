@@ -1,0 +1,127 @@
+openapi: 3.1.0
+info:
+  title: R2 Controller Read API
+  version: 0.1.0
+  description: Latest in-memory snapshots for explicitly configured Cloudflare R2 buckets.
+servers:
+  - url: http://127.0.0.1:8096
+paths:
+  /metrics:
+    get:
+      operationId: scrapeMetrics
+      summary: Scrape OpenTelemetry metrics in Prometheus text format when enabled
+      responses:
+        '200':
+          description: Prometheus metric samples
+          content:
+            text/plain:
+              schema: {type: string}
+        '404': {description: Prometheus scraping is disabled}
+  /healthz:
+    get:
+      operationId: health
+      summary: Check that the read server is running
+      responses:
+        '204': {description: Server running}
+  /openapi.yaml:
+    get:
+      operationId: openapi
+      summary: Read this OpenAPI document
+      responses:
+        '200':
+          description: OpenAPI YAML
+          content:
+            application/yaml:
+              schema: {type: string}
+  /v1/buckets:
+    get:
+      operationId: listBuckets
+      summary: List configured buckets and their latest snapshots
+      responses:
+        '200':
+          description: Bucket snapshots
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [buckets]
+                properties:
+                  buckets:
+                    type: array
+                    items: {$ref: '#/components/schemas/BucketStatus'}
+  /v1/buckets/{name}:
+    get:
+      operationId: getBucket
+      summary: Get one configured bucket by name
+      parameters:
+        - in: path
+          name: name
+          required: true
+          schema: {type: string}
+      responses:
+        '200':
+          description: Bucket snapshot, including pending or unavailable state
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/BucketStatus'}
+        '404':
+          description: Bucket is outside the configured list
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [error]
+                properties:
+                  error: {type: string}
+components:
+  schemas:
+    BucketStatus:
+      type: object
+      required: [name, action, limit_usd_micros, checked_at, evaluation, usage, public_access, enforcement, usage_error, access_error]
+      properties:
+        name: {type: string}
+        action: {type: string, enum: [monitor_only, disable_public_access]}
+        limit_usd_micros: {type: [integer, 'null'], minimum: 1}
+        checked_at: {type: [string, 'null'], format: date-time}
+        evaluation: {type: string, enum: [pending, unavailable, no_limit, below_limit, limit_reached]}
+        usage:
+          oneOf: [{$ref: '#/components/schemas/UsageEstimate'}, {type: 'null'}]
+        public_access:
+          oneOf: [{$ref: '#/components/schemas/PublicAccess'}, {type: 'null'}]
+        enforcement: {type: string, enum: [not_required, blocked, already_disabled, disabled, failed]}
+        usage_error: {type: [string, 'null']}
+        access_error: {type: [string, 'null']}
+    UsageEstimate:
+      type: object
+      required: [period_start, period_end, latest_storage_sample, fresh, storage_days_observed,
+                 class_a_requests, class_b_requests, unclassified_requests, storage_usd_micros,
+                 class_a_usd_micros, class_b_usd_micros, gross_estimate_usd_micros]
+      properties:
+        period_start: {type: string, format: date-time, description: First day of the UTC calendar month}
+        period_end: {type: string, format: date-time, description: End of the requested analytics range}
+        latest_storage_sample: {type: string, format: date-time}
+        fresh: {type: boolean}
+        storage_days_observed: {type: integer, minimum: 1, maximum: 31}
+        class_a_requests: {type: integer, minimum: 0}
+        class_b_requests: {type: integer, minimum: 0}
+        unclassified_requests: {type: integer, minimum: 0}
+        storage_usd_micros: {type: integer, minimum: 0}
+        class_a_usd_micros: {type: integer, minimum: 0}
+        class_b_usd_micros: {type: integer, minimum: 0}
+        gross_estimate_usd_micros:
+          type: integer
+          minimum: 0
+          description: Month-to-date gross Standard-tier estimate in millionths of a US dollar, before account adjustments.
+    PublicAccess:
+      type: object
+      required: [managed_enabled, custom_domains]
+      properties:
+        managed_enabled: {type: boolean}
+        custom_domains:
+          type: array
+          items:
+            type: object
+            required: [domain, enabled]
+            properties:
+              domain: {type: string}
+              enabled: {type: boolean}
