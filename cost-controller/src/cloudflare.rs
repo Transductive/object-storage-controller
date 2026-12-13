@@ -12,7 +12,8 @@ use serde_json::json;
 
 use crate::{
     billing::{Analytics, month_start},
-    wire::{CustomDomain, PublicAccess},
+    hourly,
+    wire::{CustomDomain, HourlyOperations, PublicAccess},
 };
 
 const BASE: &str = "https://api.cloudflare.com/client/v4/";
@@ -39,6 +40,21 @@ query BucketUsage($account: string!, $bucket: string!, $start: Time!, $end: Time
 }
 "#;
 
+const HOURLY_QUERY: &str = r#"
+query BucketHourlyOperations($account: string!, $bucket: string!, $start: Time!, $end: Time!) {
+  viewer {
+    accounts(filter: { accountTag: $account }) {
+      r2OperationsAdaptiveGroups(limit: 10000, filter: {
+        bucketName: $bucket, datetime_geq: $start, datetime_lt: $end, actionStatus: "success"
+      }) {
+        dimensions { datetimeHour actionType }
+        sum { requests }
+      }
+    }
+  }
+}
+"#;
+
 pub struct Cloudflare {
     client: Client,
     base: Url,
@@ -54,19 +70,25 @@ struct CloudflareMetrics {
 }
 
 #[derive(Deserialize)]
-struct GraphqlResponse {
-    data: Option<GraphqlData>,
+struct GraphqlResponse<T> {
+    data: Option<GraphqlData<T>>,
     errors: Option<Vec<serde::de::IgnoredAny>>,
 }
 
 #[derive(Deserialize)]
-struct GraphqlData {
-    viewer: Viewer,
+struct GraphqlData<T> {
+    viewer: Viewer<T>,
 }
 
 #[derive(Deserialize)]
-struct Viewer {
-    accounts: Vec<Analytics>,
+struct Viewer<T> {
+    accounts: Vec<T>,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct HourlyAnalytics {
+    r2_operations_adaptive_groups: Vec<hourly::Row>,
 }
 
 #[derive(Deserialize)]
@@ -137,19 +159,56 @@ impl Cloudflare {
     }
 
     pub async fn usage(&self, bucket: &str, now: DateTime<Utc>) -> Result<Analytics> {
+        let account: Analytics = self
+            .analytics("analytics", USAGE_QUERY, bucket, month_start(now), now)
+            .await?;
+        ensure!(
+            account.r2_operations_adaptive_groups.len() < ROW_LIMIT
+                && account.r2_storage_adaptive_groups.len() < ROW_LIMIT,
+            "R2 analytics reached its row limit"
+        );
+        Ok(account)
+    }
+
+    pub async fn hourly_operations(&self, bucket: &str, end: i64) -> Result<HourlyOperations> {
+        let timestamp = |value| DateTime::from_timestamp(value, 0).context("invalid hourly window");
+        let account: HourlyAnalytics = self
+            .analytics(
+                "analytics.hourly",
+                HOURLY_QUERY,
+                bucket,
+                timestamp(hourly::start_of_window(end))?,
+                timestamp(end)?,
+            )
+            .await?;
+        ensure!(
+            account.r2_operations_adaptive_groups.len() < ROW_LIMIT,
+            "hourly R2 analytics reached its row limit"
+        );
+        hourly::collect(account.r2_operations_adaptive_groups, end)
+    }
+
+    async fn analytics<T: DeserializeOwned>(
+        &self,
+        operation: &'static str,
+        query: &str,
+        bucket: &str,
+        start: DateTime<Utc>,
+        end: DateTime<Utc>,
+    ) -> Result<T> {
         let request = self
             .client
             .post(self.base.join("graphql")?)
             .header(reqwest::header::AUTHORIZATION, &self.read)
-            .json(&json!({ "query": USAGE_QUERY, "variables": {
-                "account": self.account, "bucket": bucket, "start": month_start(now).to_rfc3339(),
-                "end": now.to_rfc3339(),
+            .json(&json!({ "query": query, "variables": {
+                "account": self.account, "bucket": bucket, "start": start.to_rfc3339(),
+                "end": end.to_rfc3339(),
             } }));
         let response = self
-            .send("analytics", request)
+            .send(operation, request)
             .await
             .context("could not query R2 analytics")?;
-        let response: GraphqlResponse = decode(response).await?;
+        let response: GraphqlResponse<T> = decode(response).await?;
         ensure!(
             response.errors.is_none_or(|errors| errors.is_empty()),
             "R2 analytics rejected the query"
@@ -163,13 +222,7 @@ impl Cloudflare {
             accounts.len() == 1,
             "R2 analytics did not return the configured account"
         );
-        let account = accounts.pop().expect("exactly one analytics account");
-        ensure!(
-            account.r2_operations_adaptive_groups.len() < ROW_LIMIT
-                && account.r2_storage_adaptive_groups.len() < ROW_LIMIT,
-            "R2 analytics reached its row limit"
-        );
-        Ok(account)
+        Ok(accounts.pop().expect("exactly one analytics account"))
     }
 
     pub async fn public_access(&self, bucket: &str) -> Result<PublicAccess> {

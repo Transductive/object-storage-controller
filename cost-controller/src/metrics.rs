@@ -15,6 +15,9 @@ pub struct CostMetrics {
     limit: Gauge<f64>,
     limit_reached: Gauge<u64>,
     observation_time: Gauge<f64>,
+    hourly_requests: Gauge<u64>,
+    hourly_end: Gauge<u64>,
+    hourly_available: Gauge<u64>,
 }
 
 impl CostMetrics {
@@ -41,6 +44,18 @@ impl CostMetrics {
                 .with_unit("s")
                 .with_description("Unix time of last usable estimate")
                 .build(),
+            hourly_requests: meter
+                .u64_gauge("r2.bucket.hourly.requests")
+                .with_description(
+                    "Successful R2 operations reported by Cloudflare in the latest closed hour",
+                )
+                .build(),
+            hourly_end: meter
+                .u64_gauge("r2.bucket.hourly.end")
+                .with_unit("s")
+                .with_description("Unix end of the reported R2 request hour")
+                .build(),
+            hourly_available: meter.u64_gauge("r2.bucket.hourly.available").build(),
         }
     }
 
@@ -55,6 +70,29 @@ impl CostMetrics {
             ],
         );
         let attrs = &[bucket];
+        let hourly = status
+            .hourly_operations
+            .as_ref()
+            .filter(|_| status.hourly_operations_error.is_none());
+        self.hourly_available
+            .record(u64::from(hourly.is_some()), attrs);
+        if let Some(window) = hourly {
+            self.hourly_end
+                .record(window.end_unix_seconds as u64, attrs);
+            for row in window
+                .counts
+                .iter()
+                .filter(|row| row.hour_unix_seconds + 3600 == window.end_unix_seconds)
+            {
+                self.hourly_requests.record(
+                    row.requests,
+                    &[
+                        attrs[0].clone(),
+                        KeyValue::new("operation", row.operation.clone()),
+                    ],
+                );
+            }
+        }
         self.duration.record(duration.as_secs_f64(), attrs);
         if let Some(limit) = status.limit_usd_micros {
             self.limit.record(limit as f64 / 1_000_000.0, attrs);
