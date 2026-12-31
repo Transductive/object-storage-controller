@@ -11,4 +11,4 @@ A Rust framework for scheduled actions against object storage. The [Cloudflare R
 
 The [image workflow](https://github.com/transductive/object-storage-controller/actions/workflows/publish-cost-controller.yml) builds the current `main` commit on demand for Linux AMD64 and publishes `ghcr.io/transductive/cost-controller:sha-<commit>`. Pin deployments to the image digest reported by the workflow.
 
-[MIT License](LICENSE)
+[Project site](https://transductive.github.io/object-storage-controller/) · [MIT License](LICENSE)

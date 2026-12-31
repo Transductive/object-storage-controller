@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Schedule work against object storage in Rust. The Cloudflare R2 controller tracks bucket costs and can turn off direct public access at a budget limit.">
+    <title>Object Storage Controller · Transductive</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='12' fill='%23496643'/%3E%3C/svg%3E">
+    <link rel="stylesheet" href="site.css">
+    <script src="site.js" defer></script>
+</head>
+<body>
+<nav aria-label="Project">
+    <a href="#start">Quick start</a>
+    <a href="#guides">Guides</a>
+    <a href="https://github.com/Transductive/object-storage-controller">GitHub</a>
+    <a class="brand" href="./">storage<span>.</span></a>
+</nav>
+<main>
+    <header>
+        <h1>Object Storage Controller<span>.</span></h1>
+        <p>Schedule work against object storage in Rust. The Cloudflare R2 controller tracks bucket costs and can turn off direct public access at a budget limit.</p>
+        <div class="links">
+            <a href="#start">Get started <span aria-hidden="true">→</span></a>
+            <a href="https://github.com/Transductive/object-storage-controller/blob/main/cost-controller/controller.example.toml">View configuration <span aria-hidden="true">↗</span></a>
+        </div>
+    </header>
+
+    <section id="example" aria-labelledby="try" hidden>
+        <div class="heading">
+            <h2 id="try">Explore a bucket budget</h2>
+            <span>R2 · monitor_only</span>
+        </div>
+        <p>Move through a sample month to see when the estimated cost reaches $25.</p>
+        <div class="plot" aria-hidden="true">
+            <div id="bars"></div>
+            <div class="limit"><span>$25 limit</span></div>
+        </div>
+        <input aria-label="Day of the sample month" type="range" min="1" max="30" value="16" id="day">
+        <div class="scale" aria-hidden="true"><span>Day 1</span><span>Day 30</span></div>
+        <output for="day">
+            <strong id="amount"></strong>
+            <span id="status"></span>
+        </output>
+        <details>
+            <summary>How the estimate works</summary>
+            <p>Each day has a 700 GB storage peak, 100,000 successful Class A requests, and 1.25 million successful Class B requests. The <a href="https://github.com/Transductive/object-storage-controller/blob/main/cost-controller/controller.example.toml">example rates</a> add up to $0.35 for storage and $0.45 for each request class per day.</p>
+            <p>This gross Standard-tier estimate excludes free allowances, invoice rounding, and taxes. In <code>monitor_only</code> mode the controller reports the limit and leaves public access unchanged.</p>
+        </details>
+    </section>
+
+    <section id="start" aria-labelledby="getting-started">
+        <div class="heading">
+            <h2 id="getting-started">Quick start</h2>
+            <a href="https://github.com/Transductive/object-storage-controller/blob/main/CONTRIBUTING.md#run-the-r2-cost-controller">Run the controller ↗</a>
+        </div>
+        <p>With Rust and Cargo installed, clone the repo and validate the sample configuration offline.</p>
+        <div class="snippet">
+            <header>
+                <span>Shell</span>
+                <button type="button" aria-label="Copy Shell" aria-live="polite" hidden>Copy</button>
+            </header>
+            <pre><code><b>git clone</b> https://github.com/Transductive/object-storage-controller.git
+<b>cd</b> object-storage-controller
+<b>cp</b> cost-controller/controller.example.toml controller.toml
+<b>cargo run</b> --locked -p cost-controller -- --config controller.toml --check-config</code></pre>
+        </div>
+        <p>Set your account, bucket, and rates in <code>controller.toml</code>. Follow the <a href="https://github.com/Transductive/object-storage-controller/blob/main/CONTRIBUTING.md#smoke-test">read-only smoke test</a> before starting the controller.</p>
+    </section>
+
+    <section id="guides" aria-labelledby="references">
+        <div class="heading">
+            <h2 id="references">Guides</h2>
+            <a href="https://github.com/Transductive/object-storage-controller/blob/main/CONTRIBUTING.md">Contributing ↗</a>
+        </div>
+        <div class="guides">
+            <a href="https://github.com/Transductive/object-storage-controller/blob/main/CONTRIBUTING.md#how-the-limit-works"><span>Budget policies ↗</span> Compare monitoring and direct public access cutoffs.</a>
+            <a href="https://github.com/Transductive/object-storage-controller/blob/main/cost-controller/openapi.yaml"><span>REST API ↗</span> Read bucket snapshots from the most recent poll.</a>
+            <a href="https://github.com/Transductive/object-storage-controller/blob/main/cost-controller/proto/r2_controller.proto"><span>gRPC API ↗</span> Explore the service methods and message types.</a>
+        </div>
+    </section>
+</main>
+<footer>
+    <span>© 2026 Transductive</span>
+    <a href="https://github.com/Transductive/object-storage-controller/blob/main/LICENSE">MIT</a>
+    <a href="https://github.com/Transductive/object-storage-controller/issues">Issues</a>
+</footer>
+</body>
+</html>
