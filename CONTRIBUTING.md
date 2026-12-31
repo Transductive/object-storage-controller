@@ -4,9 +4,9 @@
 
 Open a pull request against `main` for every change. Direct pushes are blocked.
 Resolve review conversations and keep your branch current. The `Build checks`
-job requires successful platform selection and a passing build on every
-selected platform. Markdown-only changes run on Linux. Other changes also
-run on Windows and macOS.
+job checks the change classification. Documentation-only changes skip compilation.
+Site changes have separate static checks. Other changes must pass on Linux,
+Windows and macOS.
 
 [@MarquisC](https://github.com/MarquisC) reviews changes as the code owner.
 Only @MarquisC can override review or CI requirements on a pull request.
