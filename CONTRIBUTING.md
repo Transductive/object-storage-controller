@@ -1,5 +1,19 @@
 # Contributing
 
+## Pull requests
+
+Open a pull request against `main` for every change. Direct pushes are blocked.
+Resolve review conversations and keep your branch current. The `Build checks`
+job requires successful platform selection and a passing build on every
+selected platform. Markdown-only changes run on Linux. Other changes also
+run on Windows and macOS.
+
+[@MarquisC](https://github.com/MarquisC) reviews changes as the code owner.
+Only @MarquisC can override review or CI requirements on a pull request.
+Merges use squash.
+
+Report vulnerabilities through the [private reporting process](SECURITY.md).
+
 ## Develop locally
 
 Run `mise install` from the repository root to install the pinned Rust toolchain. Use the same checks as GitHub Actions before opening a pull request.
