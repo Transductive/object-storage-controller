@@ -1,14 +1,30 @@
 # Object Storage Controller
 
-[![Build](https://github.com/transductive/object-storage-controller/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/transductive/object-storage-controller/actions/workflows/ci.yml)
+The controller runs a scheduled task against object storage. The first pass
+starts immediately. If a pass takes longer than the interval, the executor
+skips missed ticks and lets the current pass finish.
 
-A Rust framework for scheduled actions against object storage. The [Cloudflare R2 cost controller](cost-controller/) estimates month-to-date costs for configured buckets, monitors budgets, and can disable direct public access when a limit is reached.
+## Cloudflare R2
 
-- [REST/OpenAPI](cost-controller/openapi.yaml) and [gRPC](cost-controller/proto/r2_controller.proto) expose the latest poll.
-- [Contributing](CONTRIBUTING.md) covers development, configuration, smoke tests, and observability.
+The [R2 cost controller](cost-controller/) estimates the cost of each configured
+Standard-tier bucket for the current UTC month. REST and gRPC return the last
+poll's snapshot. Reading a snapshot does not trigger a Cloudflare request.
 
-## Edge images
+The bucket policy determines what happens when the estimate reaches the limit.
 
-The [image workflow](https://github.com/transductive/object-storage-controller/actions/workflows/publish-cost-controller.yml) builds the current `main` commit on demand for Linux AMD64 and publishes `ghcr.io/transductive/cost-controller:sha-<commit>`. Pin deployments to the image digest reported by the workflow.
+| Policy | What happens at the limit |
+| --- | --- |
+| `monitor_only` | The snapshot reports that the bucket reached its limit. Access stays unchanged. |
+| `disable_public_access` | With fresh data and a write token, the controller disables the bucket's `r2.dev` URL and direct custom domains. |
 
-[Project site](https://transductive.github.io/object-storage-controller/) · [MIT License](LICENSE)
+The estimate can differ from the invoice. A cutoff leaves other paths,
+including Workers and authenticated S3 requests, available. Costs can continue
+to accrue.
+
+## Operator guide
+
+1. [Estimates and policies](docs/budgets.md). Read the calculation and the limits of enforcement.
+2. [Deployment](docs/deployment.md). Configure a bucket, check read access and start the controller.
+3. [Observability](docs/observability.md). Check sample freshness, poll failures and enforcement results.
+
+[REST API](cost-controller/openapi.yaml) · [gRPC API](cost-controller/proto/r2_controller.proto) · [Project site](https://transductive.github.io/object-storage-controller/) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [MIT license](LICENSE)

@@ -52,7 +52,7 @@
     <section id="start" aria-labelledby="getting-started">
         <div class="heading">
             <h2 id="getting-started">Quick start</h2>
-            <a href="https://github.com/Transductive/object-storage-controller/blob/main/CONTRIBUTING.md#run-the-r2-cost-controller">Run the controller ↗</a>
+            <a href="https://github.com/Transductive/object-storage-controller/blob/main/docs/deployment.md">Run the controller ↗</a>
         </div>
         <p>With Rust and Cargo installed, clone the repo and validate the sample configuration offline.</p>
         <div class="snippet">
@@ -65,7 +65,7 @@
 <b>cp</b> cost-controller/controller.example.toml controller.toml
 <b>cargo run</b> --locked -p cost-controller -- --config controller.toml --check-config</code></pre>
         </div>
-        <p>Set your account, bucket, and rates in <code>controller.toml</code>. Follow the <a href="https://github.com/Transductive/object-storage-controller/blob/main/CONTRIBUTING.md#smoke-test">read-only smoke test</a> before starting the controller.</p>
+        <p>Set your account, bucket, and rates in <code>controller.toml</code>. Follow the <a href="https://github.com/Transductive/object-storage-controller/blob/main/docs/deployment.md#smoke-test">read-only smoke test</a> before starting the controller.</p>
     </section>
 
     <section id="guides" aria-labelledby="references">
@@ -74,7 +74,7 @@
             <a href="https://github.com/Transductive/object-storage-controller/blob/main/CONTRIBUTING.md">Contributing ↗</a>
         </div>
         <div class="guides">
-            <a href="https://github.com/Transductive/object-storage-controller/blob/main/CONTRIBUTING.md#how-the-limit-works"><span>Budget policies ↗</span> Compare monitoring and direct public access cutoffs.</a>
+            <a href="https://github.com/Transductive/object-storage-controller/blob/main/docs/budgets.md#how-the-limit-works"><span>Budget policies ↗</span> Compare monitoring and direct public access cutoffs.</a>
             <a href="https://github.com/Transductive/object-storage-controller/blob/main/cost-controller/openapi.yaml"><span>REST API ↗</span> Read bucket snapshots from the most recent poll.</a>
             <a href="https://github.com/Transductive/object-storage-controller/blob/main/cost-controller/proto/r2_controller.proto"><span>gRPC API ↗</span> Explore the service methods and message types.</a>
         </div>
