@@ -4,7 +4,7 @@ Start with `r2_cost_estimate_available` and `r2_cost_estimate_observed_at_second
 A previously reported cost may outlive the poll that produced it. Check
 freshness before treating a value below the limit as current.
 
-## Metrics and logs
+## Metrics and Logs
 
 The controller uses one OpenTelemetry meter provider for both delivery methods. Prometheus scrapes `GET /metrics` on the read API when `telemetry.prometheus = true`. To push to an OTLP HTTP/protobuf receiver, set `telemetry.otlp.enabled = true` and set `telemetry.otlp.endpoint` to the metrics URL, such as `http://collector:4318/v1/metrics`. The controller also accepts `OTEL_EXPORTER_OTLP_METRICS_ENDPOINT` as a full metrics URL or appends `/v1/metrics` to `OTEL_EXPORTER_OTLP_ENDPOINT`. Standard OTLP headers can be provided in the environment. An explicit `enabled = false` disables push.
 

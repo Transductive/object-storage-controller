@@ -4,13 +4,13 @@ Start in the repository root. Use the [monitor-only policy](budgets.md)
 until you have checked the bucket names, rates and snapshots. The example
 configuration uses a placeholder account ID.
 
-## Configure a bucket
+## Configure a Bucket
 
 Copy [controller.example.toml](../cost-controller/controller.example.toml) to `controller.toml`. Set your Cloudflare account ID, Standard-tier rates and bucket names. The example monitors one bucket and reports whether the configured limit has been reached.
 
 Provide `CLOUDFLARE_API_TOKEN` through the environment or your deployment’s secret store. Give it Account Analytics Read and Workers R2 Storage Read for the target account. To enforce a cutoff, provide `CLOUDFLARE_R2_WRITE_TOKEN` with Workers R2 Storage Write. Cutoffs with a missing write token are blocked. If Cloudflare rejects a write, the controller logs the error, exposes the enforcement result, and continues polling and serving snapshots. The controller only queries and acts on configured buckets.
 
-## Validate the configuration
+## Validate the Configuration
 
 ```sh
 cargo run --locked -p cost-controller -- --config controller.toml --check-config
@@ -19,7 +19,7 @@ cargo run --locked -p cost-controller -- --config controller.toml --check-config
 This checks TOML and telemetry settings without contacting Cloudflare.
 See [local setup](../CONTRIBUTING.md#develop-locally) for the Rust toolchain.
 
-## Smoke test
+## Smoke Test
 
 Run the smoke test with the read token in the environment.
 
@@ -41,7 +41,7 @@ try {
 }
 ```
 
-## Run the R2 cost controller
+## Run the R2 Cost Controller
 
 ```sh
 cargo run --locked -p cost-controller -- --config controller.toml
@@ -66,7 +66,7 @@ docker build -t r2-cost-controller:local -f cost-controller/Dockerfile .
 docker build --target check -f cost-controller/Dockerfile .
 ```
 
-## Edge images
+## Edge Images
 
 The [image workflow](https://github.com/transductive/object-storage-controller/actions/workflows/publish-cost-controller.yml) builds the current `main` commit on demand for Linux AMD64 and publishes `ghcr.io/transductive/cost-controller:sha-<commit>`. Pin deployments to the image digest reported by the workflow.
 

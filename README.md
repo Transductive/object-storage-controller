@@ -21,7 +21,7 @@ The estimate can differ from the invoice. A cutoff leaves other paths,
 including Workers and authenticated S3 requests, available. Costs can continue
 to accrue.
 
-## Operator guide
+## Operator Guide
 
 1. [Estimates and policies](docs/budgets.md). Read the calculation and the limits of enforcement.
 2. [Deployment](docs/deployment.md). Configure a bucket, check read access and start the controller.
