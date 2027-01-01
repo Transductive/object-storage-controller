@@ -1,14 +1,36 @@
 # Object Storage Controller
 
-[![Build](https://github.com/transductive/object-storage-controller/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/transductive/object-storage-controller/actions/workflows/ci.yml)
+Object Storage Controller helps you manage storage costs with policies
+you define for each bucket. You set a monthly budget and choose what
+the controller should do when estimated costs reach it.
 
-A Rust framework for scheduled actions against object storage. The [Cloudflare R2 cost controller](cost-controller/) estimates month-to-date costs for configured buckets, monitors budgets, and can disable direct public access when a limit is reached.
+The controller pulls usage data from the storage provider on a schedule.
+It uses your rates to estimate storage and request costs, then evaluates
+each bucket's policy.
 
-- [REST/OpenAPI](cost-controller/openapi.yaml) and [gRPC](cost-controller/proto/r2_controller.proto) expose the latest poll.
-- [Contributing](CONTRIBUTING.md) covers development, configuration, smoke tests, and observability.
+## Cloudflare R2
 
-## Edge images
+The [R2 cost controller](cost-controller/) supports Standard-tier buckets.
+The [example configuration](cost-controller/controller.example.toml)
+checks `example-catalog` every five minutes against a $25 budget for the
+current UTC month. It uses the `monitor_only` policy.
 
-The [image workflow](https://github.com/transductive/object-storage-controller/actions/workflows/publish-cost-controller.yml) builds the current `main` commit on demand for Linux AMD64 and publishes `ghcr.io/transductive/cost-controller:sha-<commit>`. Pin deployments to the image digest reported by the workflow.
+| Policy | What happens at the limit |
+| --- | --- |
+| `monitor_only` | The snapshot reports that the bucket reached its limit. Access stays unchanged. |
+| `disable_public_access` | With fresh data and a write token, the controller disables the bucket's `r2.dev` URL and direct custom domains, then verifies the change. |
 
-[Project site](https://transductive.github.io/object-storage-controller/) · [MIT License](LICENSE)
+If the analytics query fails or the storage sample is stale, the controller
+defers enforcement. The estimate can differ from the invoice. Storage,
+Workers and authenticated S3 requests can still incur costs after a cutoff.
+
+The [REST](cost-controller/openapi.yaml) and [gRPC](cost-controller/proto/r2_controller.proto)
+APIs serve the latest snapshot without making another request to Cloudflare.
+
+## Operator Guide
+
+1. [Estimates and policies](docs/budgets.md). Read the calculation and the limits of enforcement.
+2. [Deployment](docs/deployment.md). Configure a bucket, check read access and start the controller.
+3. [Observability](docs/observability.md). Check sample freshness, poll failures and enforcement results.
+
+[Transductive OSS](https://transductive.github.io/) · [Project site](https://transductive.github.io/object-storage-controller/) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [MIT license](LICENSE)
