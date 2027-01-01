@@ -1,30 +1,31 @@
 # Object Storage Controller
 
-Object Storage Controller explores when a storage policy can act on usage
-data that arrives periodically. A decision to restrict access depends on
-both the measured usage and how recently it was observed.
+Object Storage Controller helps you manage storage costs with policies
+you define for each bucket. You set a monthly budget and choose what
+the controller should do when estimated costs reach it.
 
-The Rust framework runs scheduled checks on storage buckets. We use
-Cloudflare R2 budgets to study how a controller can detect a limit,
-apply a policy and verify the resulting access settings.
+The controller pulls usage data from the storage provider on a schedule.
+It uses your rates to estimate storage and request costs, then evaluates
+each bucket's policy.
 
 ## Cloudflare R2
 
-The [R2 cost controller](cost-controller/) estimates the cost of each configured
-Standard-tier bucket for the current UTC month. The [REST](cost-controller/openapi.yaml)
-and [gRPC](cost-controller/proto/r2_controller.proto) APIs return the last poll's
-snapshot. Reading a snapshot does not trigger a Cloudflare request.
-If the analytics query fails or the storage sample is stale, the controller
-defers enforcement until it has a usable estimate.
+The [R2 cost controller](cost-controller/) supports Standard-tier buckets.
+The [example configuration](cost-controller/controller.example.toml)
+checks `example-catalog` every five minutes against a $25 budget for the
+current UTC month. It uses the `monitor_only` policy.
 
 | Policy | What happens at the limit |
 | --- | --- |
 | `monitor_only` | The snapshot reports that the bucket reached its limit. Access stays unchanged. |
-| `disable_public_access` | With fresh data and a write token, the controller disables the bucket's `r2.dev` URL and direct custom domains. |
+| `disable_public_access` | With fresh data and a write token, the controller disables the bucket's `r2.dev` URL and direct custom domains, then verifies the change. |
 
-The estimate can differ from the invoice. A cutoff leaves other paths,
-including Workers and authenticated S3 requests, available. Costs can continue
-to accrue.
+If the analytics query fails or the storage sample is stale, the controller
+defers enforcement. The estimate can differ from the invoice. Storage,
+Workers and authenticated S3 requests can still incur costs after a cutoff.
+
+The [REST](cost-controller/openapi.yaml) and [gRPC](cost-controller/proto/r2_controller.proto)
+APIs serve the latest snapshot without making another request to Cloudflare.
 
 ## Operator Guide
 
