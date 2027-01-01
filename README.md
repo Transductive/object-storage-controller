@@ -1,16 +1,15 @@
 # Object Storage Controller
 
-The controller runs a scheduled task against object storage. The first pass
-starts immediately. If a pass takes longer than the interval, the executor
-skips missed ticks and lets the current pass finish.
+Object Storage Controller is a Rust framework for running scheduled checks
+on storage buckets. Its Cloudflare R2 controller helps operators monitor
+spending by bucket and optionally restrict public access when estimated
+costs reach a configured limit.
 
 ## Cloudflare R2
 
 The [R2 cost controller](cost-controller/) estimates the cost of each configured
 Standard-tier bucket for the current UTC month. REST and gRPC return the last
 poll's snapshot. Reading a snapshot does not trigger a Cloudflare request.
-
-The bucket policy determines what happens when the estimate reaches the limit.
 
 | Policy | What happens at the limit |
 | --- | --- |
